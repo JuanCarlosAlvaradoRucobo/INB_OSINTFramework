@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Test - Carga de Librerías</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <h1>Test de Carga</h1>
+    <div id="status"></div>
+    
+    <script>
+        const status = document.getElementById('status');
+        
+        // Test D3.js
+        if (typeof d3 !== 'undefined') {
+            status.innerHTML += '<p>✅ D3.js v' + d3.version + ' cargado correctamente</p>';
+        } else {
+            status.innerHTML += '<p>❌ D3.js NO cargado</p>';
+        }
+        
+        // Test SheetJS
+        if (typeof XLSX !== 'undefined') {
+            status.innerHTML += '<p>✅ SheetJS cargado correctamente</p>';
+        } else {
+            status.innerHTML += '<p>❌ SheetJS NO cargado</p>';
+        }
+        
+        // Test fetch Excel
+        async function testExcel() {
+            try {
+                const response = await fetch('data/PVVC - Pentesting.xlsx');
+                if (response.ok) {
+                    status.innerHTML += '<p>✅ Archivo Excel accesible</p>';
+                    const arrayBuffer = await response.arrayBuffer();
+                    status.innerHTML += '<p>📦 Tamaño: ' + arrayBuffer.byteLength + ' bytes</p>';
+                    
+                    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                    status.innerHTML += '<p>📋 Pestañas: ' + workbook.SheetNames.join(', ') + '</p>';
+                    
+                    if (workbook.SheetNames.includes('Platzi - Inteligencia')) {
+                        status.innerHTML += '<p>✅ Pestaña "Platzi - Inteligencia" encontrada</p>';
+                        
+                        const worksheet = workbook.Sheets['Platzi - Inteligencia'];
+                        const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                        status.innerHTML += '<p>📊 Filas: ' + data.length + '</p>';
+                        status.innerHTML += '<p>🔧 Columnas: ' + (data[0] ? data[0].length : 0) + '</p>';
+                        
+                        if (data.length > 0) {
+                            status.innerHTML += '<p><strong>Headers:</strong> ' + JSON.stringify(data[0]) + '</p>';
+                        }
+                    } else {
+                        status.innerHTML += '<p>❌ Pestaña "Platzi - Inteligencia" NO encontrada</p>';
+                    }
+                } else {
+                    status.innerHTML += '<p>❌ Error al cargar Excel: ' + response.status + '</p>';
+                }
+            } catch (error) {
+                status.innerHTML += '<p>❌ Error: ' + error.message + '</p>';
+            }
+        }
+        
+        testExcel();
+    </script>
+</body>
+</html>

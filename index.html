@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT & Pentesting Framework - Graph View</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- D3.js Library -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1>🔍 OSINT & Pentesting Tools</h1>
+            <div class="header-controls">
+                <button id="layoutToggle" class="btn-layout" title="Cambiar a Force-Directed">
+                    🔄 Force Layout
+                </button>
+                <label class="theme-switch">
+                    <input type="checkbox" id="themeToggle">
+                    <span class="slider">
+                        <span class="icon">🌙</span>
+                    </span>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Controls Panel -->
+    <aside class="controls-panel">
+        <div class="search-box">
+            <input 
+                type="text" 
+                id="searchInput" 
+                placeholder="🔍 Buscar herramientas..."
+                autocomplete="off"
+            >
+        </div>
+
+        <div class="filters">
+            <h3>Filtros</h3>
+            <div class="filter-group">
+                <label>
+                    <input type="checkbox" class="filter-checkbox" data-filter="free" checked>
+                    <span class="badge badge-free">Gratis</span>
+                </label>
+                <label>
+                    <input type="checkbox" class="filter-checkbox" data-filter="paid" checked>
+                    <span class="badge badge-paid">Pago</span>
+                </label>
+                <label>
+                    <input type="checkbox" class="filter-checkbox" data-filter="registration" checked>
+                    <span class="badge badge-registration">Registro</span>
+                </label>
+                <label>
+                    <input type="checkbox" class="filter-checkbox" data-filter="active" checked>
+                    <span class="badge badge-active">Activa</span>
+                </label>
+                <label>
+                    <input type="checkbox" class="filter-checkbox" data-filter="inactive" checked>
+                    <span class="badge badge-inactive">Inactiva</span>
+                </label>
+                <label>
+                    <input type="checkbox" class="filter-checkbox" data-filter="obsolete" checked>
+                    <span class="badge badge-obsolete">Obsoleta</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="stats">
+            <h3>Estadísticas</h3>
+            <div id="statsContainer">
+                <p>📊 Categorías: <strong id="categoryCount">0</strong></p>
+                <p>🔧 Herramientas: <strong id="toolCount">0</strong></p>
+                <p>🔗 Conexiones: <strong id="connectionCount">0</strong></p>
+            </div>
+        </div>
+
+        <div class="legend">
+            <h3>Leyenda</h3>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-node category-node"></div>
+                    <span>Categoría</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-node tool-node"></div>
+                    <span>Herramienta</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-line"></div>
+                    <span>Relación</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Graph Container -->
+    <main class="graph-container">
+        <svg id="graphSvg"></svg>
+        <div id="tooltip" class="tooltip"></div>
+        <div class="graph-controls">
+            <button id="zoomIn" title="Acercar">➕</button>
+            <button id="zoomOut" title="Alejar">➖</button>
+            <button id="resetZoom" title="Resetear Vista">🔄</button>
+            <button id="centerGraph" title="Centrar">🎯</button>
+        </div>
+    </main>
+
+    <!-- Loading Indicator -->
+    <div id="loadingIndicator" class="loading">
+        <div class="spinner"></div>
+        <p>Cargando herramientas...</p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
