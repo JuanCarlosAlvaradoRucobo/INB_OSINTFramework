@@ -20,6 +20,116 @@ const state = {
     zoom: null
 };
 
+const EXCEL_EXTENSIONS = ['xlsx', 'xls'];
+const CSV_EXTENSIONS = ['csv'];
+
+// ============================================
+// OSINT Framework Structure Configuration
+// ============================================
+const OSINT_STRUCTURE = {
+    root: 'OSINT Framework',
+    fallback: 'General Research',
+    categories: [
+        'Username',
+        'Email Address',
+        'Domain Name',
+        'IP & MAC Address',
+        'Images / Videos / Docs',
+        'Social Networks',
+        'Instant Messaging',
+        'People Search Engines',
+        'Dating',
+        'Telephone Numbers',
+        'Public Records',
+        'Business Records',
+        'Transportation',
+        'Geolocation Tools / Maps',
+        'Search Engines',
+        'Forums / Blogs / IRC',
+        'Language Translation',
+        'Metadata',
+        'Email Search',
+        'Terrorism',
+        'Dark Web',
+        'Digital Currency',
+        'Exploits & Advisories',
+        'Encoding / Decoding',
+        'Wireless Networks',
+        'Malicious File Analysis',
+        'OpSec',
+        'Documentation / Evidence Capture',
+        'Training',
+        'General Research'
+    ]
+};
+
+const OSINT_CATEGORY_RULES = [
+    { category: 'Username', keywords: [/usuario/i, /username/i, /perfil/i, /cuenta/i] },
+    { category: 'Email Address', keywords: [/email/i, /correo/i, /mail/i] },
+    { category: 'Domain Name', keywords: [/dominio/i, /domain/i, /whois/i, /dns/i, /subdominio/i] },
+    { category: 'IP & MAC Address', keywords: [/\bip\b/i, /mac/i, /address/i] },
+    { category: 'Images / Videos / Docs', keywords: [/imagen/i, /image/i, /video/i, /document/i, /documento/i, /foca/i] },
+    { category: 'Social Networks', keywords: [/social/i, /redes/i, /facebook/i, /twitter/i, /instagram/i] },
+    { category: 'Instant Messaging', keywords: [/telegram/i, /whatsapp/i, /messaging/i, /chat/i] },
+    { category: 'People Search Engines', keywords: [/persona/i, /people/i, /busqueda/i, /hunter/i] },
+    { category: 'Dating', keywords: [/dating/i, /citas/i] },
+    { category: 'Telephone Numbers', keywords: [/telefono/i, /phone/i, /sms/i, /celular/i] },
+    { category: 'Public Records', keywords: [/public/i, /registro/i, /gobierno/i] },
+    { category: 'Business Records', keywords: [/empresa/i, /business/i, /compani[aá]/i, /negocio/i] },
+    { category: 'Transportation', keywords: [/transporte/i, /vehiculo/i, /vehículo/i, /placa/i, /vuelo/i] },
+    { category: 'Geolocation Tools / Maps', keywords: [/geo/i, /mapa/i, /map/i, /gps/i, /ubicaci/i] },
+    { category: 'Search Engines', keywords: [/buscador/i, /google/i, /bing/i, /dork/i, /shodan/i] },
+    { category: 'Forums / Blogs / IRC', keywords: [/foro/i, /forum/i, /blog/i, /irc/i, /reddit/i] },
+    { category: 'Language Translation', keywords: [/traducci/i, /idioma/i, /translate/i, /lengua/i] },
+    { category: 'Metadata', keywords: [/metadata/i, /metadato/i, /exif/i] },
+    { category: 'Email Search', keywords: [/emailrep/i, /email lookup/i, /hunter/i] },
+    { category: 'Terrorism', keywords: [/terror/i, /radical/i] },
+    { category: 'Dark Web', keywords: [/dark web/i, /tor/i, /onion/i] },
+    { category: 'Digital Currency', keywords: [/bitcoin/i, /crypto/i, /moneda/i, /currency/i] },
+    { category: 'Exploits & Advisories', keywords: [/exploit/i, /cve/i, /advisory/i, /pentest/i, /vulnerab/i] },
+    { category: 'Encoding / Decoding', keywords: [/encode/i, /decode/i, /hash/i, /base64/i] },
+    { category: 'Wireless Networks', keywords: [/wifi/i, /wireless/i, /bluetooth/i] },
+    { category: 'Malicious File Analysis', keywords: [/malware/i, /virus/i, /archivo malicioso/i] },
+    { category: 'OpSec', keywords: [/opsec/i, /privaci/i, /anonim/i] },
+    { category: 'Documentation / Evidence Capture', keywords: [/documentar/i, /evidencia/i, /captura/i, /screenshot/i] },
+    { category: 'Training', keywords: [/training/i, /curso/i, /capacitaci/i, /platzi/i] }
+];
+
+function mapToolToOsintCategory(tool) {
+    const baseCategory = (tool.category || '').trim();
+
+    if (OSINT_STRUCTURE.categories.includes(baseCategory)) {
+        return baseCategory;
+    }
+
+    const haystack = `${tool.category} ${tool.description} ${tool.name}`.toLowerCase();
+
+    for (const rule of OSINT_CATEGORY_RULES) {
+        if (rule.keywords.some(keyword => keyword.test(haystack))) {
+            return rule.category;
+        }
+    }
+
+    return OSINT_STRUCTURE.fallback;
+}
+
+function applyOsintStructure(data) {
+    const enhancedTools = data.tools.map(tool => ({
+        ...tool,
+        osintCategory: mapToolToOsintCategory(tool)
+    }));
+
+    return {
+        ...data,
+        tools: enhancedTools,
+        structure: {
+            root: OSINT_STRUCTURE.root,
+            fallback: OSINT_STRUCTURE.fallback,
+            categories: Array.from(new Set(OSINT_STRUCTURE.categories))
+        }
+    };
+}
+
 // ============================================
 // CSV Parser - Intelligent Column Detection
 // ============================================
@@ -231,32 +341,53 @@ class ExcelParser {
         try {
             console.log(`📂 Cargando archivo: ${this.filePath}`);
             const response = await fetch(this.filePath);
-            
+
             if (!response.ok) {
                 throw new Error(`No se pudo cargar el archivo: ${response.status} ${response.statusText}`);
             }
-            
+
             console.log('✅ Archivo descargado');
             const arrayBuffer = await response.arrayBuffer();
             console.log(`📦 Tamaño del archivo: ${arrayBuffer.byteLength} bytes`);
-            
-            const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-            console.log(`📋 Pestañas disponibles: ${workbook.SheetNames.join(', ')}`);
 
-            if (!workbook.SheetNames.includes(this.sheetName)) {
-                throw new Error(`La pestaña "${this.sheetName}" no existe. Pestañas disponibles: ${workbook.SheetNames.join(', ')}`);
-            }
-
-            console.log(`✅ Leyendo pestaña: ${this.sheetName}`);
-            const worksheet = workbook.Sheets[this.sheetName];
-            const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-            console.log(`📊 Filas leídas: ${rawData.length}`);
-
-            return this.processData(rawData);
+            return await this.parseFromArrayBuffer(arrayBuffer);
         } catch (error) {
             console.error('❌ Error al parsear Excel:', error);
             throw error;
         }
+    }
+
+    async parseFromArrayBuffer(arrayBuffer) {
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        console.log(`📋 Pestañas disponibles: ${workbook.SheetNames.join(', ')}`);
+
+        const rawData = this.extractRowsFromWorkbook(workbook);
+        console.log(`📊 Filas leídas: ${rawData.length}`);
+
+        return this.processData(rawData);
+    }
+
+    extractRowsFromWorkbook(workbook) {
+        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+            throw new Error('El archivo Excel no contiene pestañas.');
+        }
+
+        const sheetName = this.resolveSheetName(workbook);
+        console.log(`✅ Leyendo pestaña: ${sheetName}`);
+        const worksheet = workbook.Sheets[sheetName];
+        return XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+    }
+
+    resolveSheetName(workbook) {
+        if (this.sheetName && workbook.SheetNames.includes(this.sheetName)) {
+            return this.sheetName;
+        }
+
+        if (this.sheetName && !workbook.SheetNames.includes(this.sheetName)) {
+            console.warn(`⚠️ La pestaña "${this.sheetName}" no existe. Usando "${workbook.SheetNames[0]}"`);
+        }
+
+        return workbook.SheetNames[0];
     }
 
     processData(rawData) {
@@ -410,37 +541,51 @@ class GraphRenderer {
     renderRadial(data) {
         this.clear();
 
-        const { nodes, links } = this.prepareGraphData(data);
+        const { nodes, links, categoryOrder } = this.prepareGraphData(data);
 
-        // Radial layout
         const radius = Math.min(this.width, this.height) / 2 - 150;
-        const categories = data.categories;
-        const angleStep = (2 * Math.PI) / categories.length;
+        const rootNode = nodes.find(n => n.type === 'root');
+        if (rootNode) {
+            rootNode.fx = this.width / 2;
+            rootNode.fy = this.height / 2;
+        }
 
-        // Position category nodes in a circle
-        categories.forEach((category, i) => {
+        const categoryNodes = (categoryOrder || [])
+            .map(category => nodes.find(n => n.id === category && n.type === 'category'))
+            .filter(Boolean);
+        const angleStep = categoryNodes.length > 0 ? (2 * Math.PI) / categoryNodes.length : 0;
+
+        categoryNodes.forEach((node, i) => {
             const angle = i * angleStep;
-            const node = nodes.find(n => n.id === category && n.type === 'category');
-            if (node) {
-                node.fx = this.width / 2 + radius * Math.cos(angle);
-                node.fy = this.height / 2 + radius * Math.sin(angle);
-            }
+            node.fx = this.width / 2 + radius * Math.cos(angle);
+            node.fy = this.height / 2 + radius * Math.sin(angle);
         });
 
-        // Position tool nodes around their categories
-        data.tools.forEach(tool => {
-            const categoryIndex = categories.indexOf(tool.category);
-            const categoryAngle = categoryIndex * angleStep;
-            const toolsInCategory = data.tools.filter(t => t.category === tool.category);
-            const toolIndex = toolsInCategory.indexOf(tool);
-            const toolAngleOffset = (toolIndex / toolsInCategory.length) * (angleStep * 0.8) - (angleStep * 0.4);
-            
-            const toolRadius = radius * 0.6;
-            const node = nodes.find(n => n.id === tool.name);
-            if (node) {
-                node.fx = this.width / 2 + toolRadius * Math.cos(categoryAngle + toolAngleOffset);
-                node.fy = this.height / 2 + toolRadius * Math.sin(categoryAngle + toolAngleOffset);
+        const toolNodes = nodes.filter(n => n.type === 'tool');
+        const toolsByCategory = new Map();
+
+        toolNodes.forEach(node => {
+            const categoryName = node.data.osintCategory || node.data.category;
+            if (!toolsByCategory.has(categoryName)) {
+                toolsByCategory.set(categoryName, []);
             }
+            toolsByCategory.get(categoryName).push(node);
+        });
+
+        toolNodes.forEach(node => {
+            const categoryName = node.data.osintCategory || node.data.category;
+            const categoryIndex = categoryNodes.findIndex(cat => cat.id === categoryName);
+            const currentIndex = categoryIndex >= 0 ? categoryIndex : 0;
+            const categoryAngle = angleStep * currentIndex;
+            const siblings = toolsByCategory.get(categoryName) || [];
+            const toolIndex = siblings.indexOf(node);
+            const toolAngleOffset = siblings.length > 0
+                ? (toolIndex / siblings.length) * (angleStep * 0.8) - (angleStep * 0.4)
+                : 0;
+
+            const toolRadius = radius * 0.6;
+            node.fx = this.width / 2 + toolRadius * Math.cos(categoryAngle + toolAngleOffset);
+            node.fy = this.height / 2 + toolRadius * Math.sin(categoryAngle + toolAngleOffset);
         });
 
         this.renderGraph(nodes, links);
@@ -451,10 +596,15 @@ class GraphRenderer {
 
         const { nodes, links } = this.prepareGraphData(data);
 
-        // Remove fixed positions
+        // Remove fixed positions for force layout but keep root centered
         nodes.forEach(node => {
-            delete node.fx;
-            delete node.fy;
+            if (node.type === 'root') {
+                node.fx = this.width / 2;
+                node.fy = this.height / 2;
+            } else {
+                delete node.fx;
+                delete node.fy;
+            }
         });
 
         // Create force simulation with better settings
@@ -475,8 +625,20 @@ class GraphRenderer {
         const links = [];
         const nodeIds = new Set();
 
-        // Add category nodes
-        data.categories.forEach(category => {
+        const categoryOrder = data.structure?.categories || data.categories || [];
+        const rootId = data.structure?.root;
+
+        if (rootId && !nodeIds.has(rootId)) {
+            nodes.push({
+                id: rootId,
+                type: 'root',
+                label: rootId,
+                radius: 20
+            });
+            nodeIds.add(rootId);
+        }
+
+        categoryOrder.forEach(category => {
             if (!nodeIds.has(category)) {
                 nodes.push({
                     id: category,
@@ -486,11 +648,38 @@ class GraphRenderer {
                 });
                 nodeIds.add(category);
             }
+
+            if (rootId) {
+                links.push({
+                    source: rootId,
+                    target: category,
+                    type: 'root-category'
+                });
+            }
         });
 
-        // Add tool nodes and links
         data.tools.forEach(tool => {
             if (!this.shouldShowTool(tool)) return;
+
+            const categoryId = tool.osintCategory || tool.category || data.structure?.fallback || OSINT_STRUCTURE.fallback;
+
+            if (!nodeIds.has(categoryId)) {
+                nodes.push({
+                    id: categoryId,
+                    type: 'category',
+                    label: categoryId,
+                    radius: 15
+                });
+                nodeIds.add(categoryId);
+
+                if (rootId) {
+                    links.push({
+                        source: rootId,
+                        target: categoryId,
+                        type: 'root-category'
+                    });
+                }
+            }
 
             if (!nodeIds.has(tool.name)) {
                 nodes.push({
@@ -503,18 +692,16 @@ class GraphRenderer {
                 nodeIds.add(tool.name);
             }
 
-            // Link tool to category
             links.push({
-                source: tool.category,
+                source: categoryId,
                 target: tool.name,
                 type: 'category-tool'
             });
         });
 
-        // Find similar tools and create connections
         this.createSimilarityLinks(data.tools, links, nodeIds);
 
-        return { nodes, links };
+        return { nodes, links, categoryOrder };
     }
 
     createSimilarityLinks(tools, links, nodeIds) {
@@ -572,8 +759,10 @@ class GraphRenderer {
         // Check search
         if (state.searchTerm) {
             const searchLower = state.searchTerm.toLowerCase();
+            const osintCategory = (tool.osintCategory || '').toLowerCase();
             return tool.name.toLowerCase().includes(searchLower) ||
                    tool.category.toLowerCase().includes(searchLower) ||
+                   osintCategory.includes(searchLower) ||
                    (tool.description && tool.description.toLowerCase().includes(searchLower));
         }
 
@@ -665,20 +854,32 @@ class GraphRenderer {
     showTooltip(event, d) {
         const tooltip = document.getElementById('tooltip');
         
-        if (d.type === 'category') {
+        if (d.type === 'root') {
+            tooltip.innerHTML = `
+                <h4>🕸️ ${d.label}</h4>
+                <p>Nodo central del framework OSINT</p>
+            `;
+        } else if (d.type === 'category') {
+            const visibleTools = (state.data?.tools || []).filter(tool =>
+                (tool.osintCategory || tool.category) === d.id && this.shouldShowTool(tool)
+            );
+
             tooltip.innerHTML = `
                 <h4>📁 ${d.label}</h4>
-                <p>Categoría principal</p>
+                <p>Categoría del framework</p>
+                <p><strong>Herramientas visibles:</strong> ${visibleTools.length}</p>
             `;
         } else if (d.type === 'tool') {
             const tool = d.data;
-            const badgesHTML = tool.badges.map(b => 
+            const badgesHTML = tool.badges.map(b =>
                 `<span class="badge badge-${b.type}">${b.label}</span>`
             ).join(' ');
+            const osintCategory = tool.osintCategory || tool.category;
 
             tooltip.innerHTML = `
                 <h4>🔧 ${tool.name}</h4>
                 ${tool.description ? `<p>${tool.description}</p>` : ''}
+                ${osintCategory ? `<p><strong>Categoría OSINT:</strong> ${osintCategory}</p>` : ''}
                 ${tool.url ? `<p><strong>URL:</strong> <a href="${tool.url}" target="_blank">${tool.url}</a></p>` : ''}
                 ${badgesHTML ? `<div class="badges">${badgesHTML}</div>` : ''}
             `;
@@ -842,6 +1043,190 @@ function initializeUI() {
     if (zoomOut) zoomOut.addEventListener('click', () => graph.zoomOut());
     if (resetZoom) resetZoom.addEventListener('click', () => graph.resetZoom());
     if (centerGraph) centerGraph.addEventListener('click', () => graph.centerGraph());
+
+    setupDataImportControls();
+}
+
+// ============================================
+// Data Import Helpers
+// ============================================
+function setupDataImportControls() {
+    const fileInput = document.getElementById('dataFileInput');
+    const urlInput = document.getElementById('sheetUrlInput');
+    const loadButton = document.getElementById('loadSheetBtn');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', async (event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            await handleFileImport(file);
+            event.target.value = '';
+        });
+    }
+
+    if (loadButton && urlInput) {
+        loadButton.addEventListener('click', async () => {
+            const url = urlInput.value.trim();
+            if (!url) {
+                updateDataSourceStatus('⚠️ Ingresa un enlace válido para cargar datos.', true);
+                return;
+            }
+
+            loadButton.disabled = true;
+            const success = await handleUrlImport(url);
+            loadButton.disabled = false;
+
+            if (success) {
+                urlInput.value = '';
+            }
+        });
+
+        urlInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                loadButton.click();
+            }
+        });
+    }
+}
+
+async function handleFileImport(file) {
+    const extension = getExtensionFromName(file.name);
+
+    if (isExcelExtension(extension)) {
+        return importDataset(async () => {
+            const buffer = await file.arrayBuffer();
+            const parser = new ExcelParser(file.name);
+            return parser.parseFromArrayBuffer(buffer);
+        }, `el archivo ${file.name}`);
+    }
+
+    if (isCsvExtension(extension)) {
+        return importDataset(async () => {
+            const text = await file.text();
+            const parser = new CSVParser(file.name);
+            const rows = parser.parseCSV(text);
+            return parser.processData(rows);
+        }, `el archivo ${file.name}`);
+    }
+
+    updateDataSourceStatus('⚠️ Tipo de archivo no soportado. Usa CSV, XLSX o XLS.', true);
+    return false;
+}
+
+async function handleUrlImport(url) {
+    const description = getSourceLabelFromUrl(url);
+
+    return importDataset(async () => {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`No se pudo descargar el archivo (${response.status})`);
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        const extension = getExtensionFromName(url);
+
+        if (shouldParseAsExcel(extension, contentType)) {
+            const buffer = await response.arrayBuffer();
+            const parser = new ExcelParser(url);
+            return parser.parseFromArrayBuffer(buffer);
+        }
+
+        const text = await response.text();
+        const parser = new CSVParser(url);
+        const rows = parser.parseCSV(text);
+        return parser.processData(rows);
+    }, description);
+}
+
+async function importDataset(loader, description) {
+    showLoadingOverlay(`Procesando datos desde ${description}...`);
+
+    try {
+        const parsedData = await loader();
+        if (!parsedData || !Array.isArray(parsedData.tools) || parsedData.tools.length === 0) {
+            throw new Error('No se encontraron herramientas en la hoja.');
+        }
+
+        state.data = applyOsintStructure(parsedData);
+        renderGraph();
+        updateDataSourceStatus(`✅ Datos cargados desde ${description}.`);
+        console.log(`✅ Dataset actualizado desde ${description}`, state.data);
+        return true;
+    } catch (error) {
+        console.error('❌ Error al importar datos:', error);
+        updateDataSourceStatus(`⚠️ ${error.message}`, true);
+        return false;
+    } finally {
+        hideLoadingOverlay();
+    }
+}
+
+function getExtensionFromName(name) {
+    if (!name) return '';
+    const cleanName = name.split('?')[0].split('#')[0];
+    const parts = cleanName.split('.');
+    if (parts.length < 2) return '';
+    return parts.pop().toLowerCase();
+}
+
+function isExcelExtension(extension) {
+    return EXCEL_EXTENSIONS.includes((extension || '').toLowerCase());
+}
+
+function isCsvExtension(extension) {
+    return CSV_EXTENSIONS.includes((extension || '').toLowerCase());
+}
+
+function shouldParseAsExcel(extension, contentType = '') {
+    if (isExcelExtension(extension)) return true;
+    const normalized = contentType.toLowerCase();
+    return normalized.includes('spreadsheetml') || normalized.includes('ms-excel');
+}
+
+function getSourceLabelFromUrl(url) {
+    try {
+        const parsed = new URL(url);
+        return `la URL ${parsed.hostname}`;
+    } catch (error) {
+        return 'la URL proporcionada';
+    }
+}
+
+function updateDataSourceStatus(message, isError = false) {
+    const statusEl = document.getElementById('dataSourceStatus');
+    if (!statusEl) return;
+
+    statusEl.textContent = message;
+    if (isError) {
+        statusEl.classList.add('error');
+    } else {
+        statusEl.classList.remove('error');
+    }
+}
+
+function showLoadingOverlay(message = 'Cargando herramientas...') {
+    const loadingEl = document.getElementById('loadingIndicator');
+    if (!loadingEl) return;
+
+    let textEl = loadingEl.querySelector('p');
+    if (!textEl) {
+        loadingEl.innerHTML = `
+            <div class="spinner"></div>
+            <p>${message}</p>
+        `;
+        textEl = loadingEl.querySelector('p');
+    }
+
+    textEl.textContent = message;
+    loadingEl.classList.remove('hidden');
+}
+
+function hideLoadingOverlay() {
+    const loadingEl = document.getElementById('loadingIndicator');
+    if (!loadingEl) return;
+    loadingEl.classList.add('hidden');
 }
 
 // ============================================
@@ -850,7 +1235,7 @@ function initializeUI() {
 let graph;
 
 function renderGraph() {
-    if (!state.data) return;
+    if (!state.data || !graph) return;
 
     if (state.layout === 'radial') {
         graph.renderRadial(state.data);
@@ -862,55 +1247,62 @@ function renderGraph() {
 async function initialize() {
     try {
         console.log('🚀 Iniciando aplicación...');
-        
-        // Show loading
-        document.getElementById('loadingIndicator').classList.remove('hidden');
+        showLoadingOverlay('Cargando dataset por defecto...');
 
-        // Check if D3 is loaded
+        // Check if libraries are loaded
         if (typeof d3 === 'undefined') {
             throw new Error('D3.js no se cargó correctamente');
         }
-        console.log('✅ D3.js cargado');
+        if (typeof XLSX === 'undefined') {
+            throw new Error('SheetJS (XLSX) no se cargó correctamente');
+        }
+        console.log('✅ Librerías cargadas');
 
-        // Initialize UI
+        // Initialize graph and UI
+        graph = new GraphRenderer('graphSvg');
         initializeUI();
         console.log('✅ UI inicializada');
 
-        // Parse CSV
-        console.log('📊 Cargando datos...');
-        const parser = new CSVParser('data/PVVC - Pentesting - Platzi - Inteligencia.csv');
-        state.data = await parser.parse();
+        await loadDefaultDataset();
 
-        console.log('✅ Datos cargados:', state.data);
-        console.log(`   📁 Categorías: ${state.data.categories.length}`);
-        console.log(`   🔧 Herramientas: ${state.data.tools.length}`);
-
-        if (state.data.tools.length === 0) {
-            throw new Error('No se encontraron herramientas en el Excel');
-        }
-
-        // Initialize graph
-        console.log('🎨 Inicializando grafo...');
-        graph = new GraphRenderer('graphSvg');
-        renderGraph();
-        console.log('✅ Grafo renderizado');
-
-        // Hide loading
-        document.getElementById('loadingIndicator').classList.add('hidden');
+        hideLoadingOverlay();
 
     } catch (error) {
         console.error('❌ Error de inicialización:', error);
-        
+
         // Show error in UI
         const loadingEl = document.getElementById('loadingIndicator');
-        loadingEl.innerHTML = `
-            <div style="color: white; text-align: center; padding: 2rem;">
-                <h2>⚠️ Error al cargar la aplicación</h2>
-                <p style="margin-top: 1rem;">${error.message}</p>
-                <p style="margin-top: 1rem; font-size: 0.9rem;">Revisa la consola del navegador para más detalles (F12)</p>
-            </div>
-        `;
+        if (loadingEl) {
+            loadingEl.classList.remove('hidden');
+            loadingEl.innerHTML = `
+                <div style="color: white; text-align: center; padding: 2rem;">
+                    <h2>⚠️ Error al cargar la aplicación</h2>
+                    <p style="margin-top: 1rem;">${error.message}</p>
+                    <p style="margin-top: 1rem; font-size: 0.9rem;">Revisa la consola del navegador para más detalles (F12)</p>
+                </div>
+            `;
+        }
     }
+}
+
+async function loadDefaultDataset() {
+    console.log('📊 Cargando datos por defecto...');
+    const parser = new CSVParser('data/PVVC - Pentesting - Platzi - Inteligencia.csv');
+    const parsedData = await parser.parse();
+    const enhanced = applyOsintStructure(parsedData);
+
+    if (!enhanced.tools || enhanced.tools.length === 0) {
+        throw new Error('No se encontraron herramientas en el dataset por defecto.');
+    }
+
+    state.data = enhanced;
+    console.log('✅ Datos cargados:', state.data);
+    console.log(`   📁 Categorías originales: ${state.data.categories.length}`);
+    console.log(`   🧭 Categorías OSINT en uso: ${state.data.structure.categories.length}`);
+    console.log(`   🔧 Herramientas: ${state.data.tools.length}`);
+
+    renderGraph();
+    updateDataSourceStatus('📄 Dataset por defecto cargado (CSV interno).');
 }
 
 // Handle window resize
@@ -928,25 +1320,28 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Wait for D3 to load
     const checkLibraries = setInterval(() => {
-        if (typeof d3 !== 'undefined') {
+        if (typeof d3 !== 'undefined' && typeof XLSX !== 'undefined') {
             clearInterval(checkLibraries);
             console.log('📚 Librerías cargadas, iniciando...');
             initialize();
         }
     }, 100);
-    
+
     // Timeout after 10 seconds
     setTimeout(() => {
-        if (typeof d3 === 'undefined') {
+        if (typeof d3 === 'undefined' || typeof XLSX === 'undefined') {
             clearInterval(checkLibraries);
             const loadingEl = document.getElementById('loadingIndicator');
-            loadingEl.innerHTML = `
-                <div style="color: white; text-align: center; padding: 2rem;">
-                    <h2>⚠️ Error al cargar librerías</h2>
-                    <p style="margin-top: 1rem;">D3.js: ${typeof d3 !== 'undefined' ? '✅' : '❌'}</p>
-                    <p style="margin-top: 1rem;">Verifica tu conexión a internet</p>
-                </div>
-            `;
+            if (loadingEl) {
+                loadingEl.innerHTML = `
+                    <div style="color: white; text-align: center; padding: 2rem;">
+                        <h2>⚠️ Error al cargar librerías</h2>
+                        <p style="margin-top: 1rem;">D3.js: ${typeof d3 !== 'undefined' ? '✅' : '❌'}</p>
+                        <p style="margin-top: 0.5rem;">XLSX: ${typeof XLSX !== 'undefined' ? '✅' : '❌'}</p>
+                        <p style="margin-top: 1rem;">Verifica tu conexión a internet</p>
+                    </div>
+                `;
+            }
         }
     }, 10000);
 });

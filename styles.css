@@ -16,6 +16,7 @@
     /* Graph Colors */
     --node-category: #3498db;
     --node-tool: #2ecc71;
+    --node-root: #8e44ad;
     --node-stroke: #ffffff;
     --link-color: #95a5a6;
     --link-highlight: #e74c3c;
@@ -51,6 +52,7 @@
     /* Graph Colors - Dark Mode */
     --node-category: #5dade2;
     --node-tool: #58d68d;
+    --node-root: #bb8fce;
     --node-stroke: #252932;
     --link-color: #566573;
     --link-highlight: #ec7063;
@@ -270,6 +272,83 @@ input:checked + .slider .icon::before {
     font-weight: 700;
 }
 
+.data-import {
+    margin-bottom: 2rem;
+    padding: 1rem;
+    border-radius: 12px;
+    background: var(--bg-tertiary);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.data-import input[type="file"] {
+    display: none;
+}
+
+.upload-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1px dashed var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.upload-trigger:hover {
+    background: rgba(52, 152, 219, 0.1);
+}
+
+.link-loader {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.link-loader input {
+    flex: 1;
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+.link-loader button {
+    padding: 0.6rem 1rem;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.link-loader button:hover {
+    background: var(--accent-hover);
+}
+
+.helper-text {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.3;
+}
+
+.data-status {
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.data-status.error {
+    color: var(--danger);
+}
+
 .legend {
     margin-bottom: 1rem;
 }
@@ -302,6 +381,10 @@ input:checked + .slider .icon::before {
 
 .legend-node.tool-node {
     background: var(--node-tool);
+}
+
+.legend-node.root-node {
+    background: var(--node-root);
 }
 
 .legend-line {
@@ -520,6 +603,11 @@ input:checked + .slider .icon::before {
     stroke: var(--node-stroke);
 }
 
+.node.root circle {
+    fill: var(--node-root);
+    stroke: var(--node-stroke);
+}
+
 .node:hover circle {
     stroke-width: 5px;
     filter: brightness(1.2);
@@ -554,6 +642,12 @@ input:checked + .slider .icon::before {
     stroke-opacity: 0.6;
     fill: none;
     transition: all 0.3s ease;
+}
+
+.link.root-category {
+    stroke-dasharray: 4 4;
+    stroke-width: 2.5px;
+    opacity: 0.75;
 }
 
 .link.highlighted {
