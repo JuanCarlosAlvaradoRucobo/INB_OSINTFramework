@@ -40,6 +40,26 @@ Framework interactivo de visualización en **grafos** para explorar herramientas
 
 ## 🚀 Instalación y Uso
 
+### ⚡️ Guía rápida si descargaste el ZIP
+
+1. **Descomprime** el archivo `INB_OSINTFramework-main.zip` (o similar).<br>
+   Quedará una carpeta con el mismo nombre.
+2. **Abre una terminal/PowerShell** dentro de esa carpeta.  Si no sabes cómo:<br>
+   - Windows: en el Explorador presiona `Shift + clic derecho` y elige *"Abrir ventana de PowerShell aquí"*.<br>
+   - macOS/Linux: abre Terminal y escribe `cd` seguido del camino de la carpeta.
+3. Ejecuta el servidor local incluido:
+
+   ```bash
+   python serve.py --port 8080
+   ```
+
+   > Este script ya hace `cd` al directorio correcto y evita listar tus carpetas personales.
+
+4. Abre `http://localhost:8080` en el navegador (el script también puede abrirlo solo).<br>
+   ¡Listo! Verás los nodos cargados desde la hoja de Google Sheets que compartiste.
+
+---
+
 ### Opción 0: Script automático (sin mostrar carpetas personales)
 
 ```bash
