@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="styles.css">
     <!-- D3.js Library -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- SheetJS for Excel parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
     <!-- Header -->
@@ -17,6 +19,9 @@
                 <button id="layoutToggle" class="btn-layout" title="Cambiar a Force-Directed">
                     🔄 Force Layout
                 </button>
+                <a href="details.html" class="btn-layout btn-secondary" id="openLibrary" title="Ver fichas detalladas">
+                    📚 Biblioteca
+                </a>
                 <label class="theme-switch">
                     <input type="checkbox" id="themeToggle">
                     <span class="slider">
@@ -77,9 +82,36 @@
             </div>
         </div>
 
+        <div class="data-import">
+            <h3>Fuentes de datos</h3>
+
+            <label for="dataFileInput" class="upload-trigger">
+                <input type="file" id="dataFileInput" accept=".csv,.xlsx,.xls">
+                📁 Importar archivo (CSV o Excel)
+            </label>
+
+            <div class="link-loader">
+                <input
+                    type="url"
+                    id="sheetUrlInput"
+                    placeholder="https://.../herramientas.xlsx"
+                    autocomplete="off"
+                >
+                <button id="loadSheetBtn">Cargar</button>
+            </div>
+            <p class="helper-text">
+                Puedes subir hojas locales o pegar el enlace directo a una hoja de cálculo pública.
+            </p>
+            <p id="dataSourceStatus" class="data-status">📄 Dataset por defecto cargado.</p>
+        </div>
+
         <div class="legend">
             <h3>Leyenda</h3>
             <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-node root-node"></div>
+                    <span>OSINT Framework</span>
+                </div>
                 <div class="legend-item">
                     <div class="legend-node category-node"></div>
                     <span>Categoría</span>
@@ -114,6 +146,8 @@
         <p>Cargando herramientas...</p>
     </div>
 
+    <script src="tool-data.js"></script>
+    <script src="data-utils.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
