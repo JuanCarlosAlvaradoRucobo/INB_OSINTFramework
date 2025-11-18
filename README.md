@@ -77,14 +77,20 @@ Website/
 ├── styles.css          # Estilos para visualización de grafos
 ├── script.js           # Lógica + parser Excel + D3.js
 ├── README.md           # Documentación
-│
-└── data/
-    └── PVVC - Pentesting.xlsx    # Archivo Excel con herramientas
+├── tool-data.js        # Catálogo de enriquecimiento (manuales, fuentes, tips)
+├── data-utils.js       # Parsers + utilidades compartidas entre vistas
+└── details.html / details.js     # Biblioteca con tarjetas de herramientas
 ```
 
-## 📊 Formato del Excel
+## 📡 Dataset compartido (por defecto)
 
-### Pestaña: "Platzi - Inteligencia"
+El grafo y la biblioteca consumen directamente la hoja pública de Google Sheets:
+
+👉 https://docs.google.com/spreadsheets/d/1IFVGLdLey2lzLoaUOOkxnx1lAfdVtJGn1lpjkzgpL-Y/edit?gid=136194715
+
+Solo se leen los datos de la pestaña indicada (gid `136194715`) mediante la exportación en CSV, por lo que no se necesita descargar archivos locales ni exponer tu carpeta de documentos.
+
+## 📊 Formato esperado de la hoja / CSV
 
 El parser detecta automáticamente las columnas basándose en palabras clave:
 
@@ -122,20 +128,12 @@ Edita las variables CSS en `styles.css`:
 }
 ```
 
-### Agregar Más Herramientas
+### Agregar más herramientas
 
-1. Edita el archivo Excel: `data/PVVC - Pentesting.xlsx`
-2. Asegúrate de estar en la pestaña "Platzi - Inteligencia"
-3. Agrega filas con la información de las herramientas
-4. Recarga la página
-
-### Cambiar Pestaña del Excel
-
-En `script.js`, línea 75:
-
-```javascript
-const sheetName = 'Platzi - Inteligencia';  // Cambiar aquí
-```
+1. Edita la hoja de Google compartida (o duplica la hoja y cambia el enlace en `DEFAULT_GOOGLE_SHEET` dentro de `data-utils.js`).
+2. Asegúrate de mantener los encabezados (Herramienta, Categoría, URL, Descripción...).
+3. Guarda los cambios: la aplicación volverá a sincronizar cada vez que se recargue.
+4. También puedes subir un CSV/XLSX propio o pegar otra URL pública desde el panel "Fuentes de datos".
 
 ## 🔧 Tecnologías Utilizadas
 

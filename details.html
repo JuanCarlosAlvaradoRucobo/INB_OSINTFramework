@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca de Herramientas OSINT</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="details-page" data-theme="light">
+    <header class="details-header">
+        <div>
+            <p class="details-kicker">Fichas enriquecidas</p>
+            <h1>📚 Biblioteca de Herramientas OSINT</h1>
+            <p class="details-subtitle">Explora las herramientas en formato de tarjetas, con manuales paso a paso y 3 fuentes confiables por ficha.</p>
+        </div>
+        <div class="details-actions">
+            <a class="btn-layout btn-secondary" href="index.html">⬅️ Volver al grafo</a>
+        </div>
+    </header>
+
+    <main class="details-main">
+        <section class="details-search">
+            <label for="librarySearch">Buscador inteligente</label>
+            <input id="librarySearch" type="search" placeholder="Buscar por nombre, categoría, palabras clave o fuente..." autocomplete="off">
+            <p id="libraryStatus" class="library-status">Cargando dataset...</p>
+        </section>
+
+        <section id="toolCards" class="cards-grid" aria-live="polite"></section>
+    </main>
+
+    <script src="tool-data.js"></script>
+    <script src="data-utils.js"></script>
+    <script src="details.js"></script>
+</body>
+</html>

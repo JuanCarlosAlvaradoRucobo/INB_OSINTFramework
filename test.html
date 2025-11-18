@@ -27,32 +27,21 @@
             status.innerHTML += '<p>❌ SheetJS NO cargado</p>';
         }
         
-        // Test fetch Excel
+        // Test fetch Google Sheet CSV
         async function testExcel() {
             try {
-                const response = await fetch('data/PVVC - Pentesting.xlsx');
+                const sheetUrl = 'https://docs.google.com/spreadsheets/d/1IFVGLdLey2lzLoaUOOkxnx1lAfdVtJGn1lpjkzgpL-Y/export?format=csv&gid=136194715';
+                const response = await fetch(sheetUrl);
                 if (response.ok) {
-                    status.innerHTML += '<p>✅ Archivo Excel accesible</p>';
-                    const arrayBuffer = await response.arrayBuffer();
-                    status.innerHTML += '<p>📦 Tamaño: ' + arrayBuffer.byteLength + ' bytes</p>';
-                    
-                    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-                    status.innerHTML += '<p>📋 Pestañas: ' + workbook.SheetNames.join(', ') + '</p>';
-                    
-                    if (workbook.SheetNames.includes('Platzi - Inteligencia')) {
-                        status.innerHTML += '<p>✅ Pestaña "Platzi - Inteligencia" encontrada</p>';
-                        
-                        const worksheet = workbook.Sheets['Platzi - Inteligencia'];
-                        const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-                        status.innerHTML += '<p>📊 Filas: ' + data.length + '</p>';
-                        status.innerHTML += '<p>🔧 Columnas: ' + (data[0] ? data[0].length : 0) + '</p>';
-                        
-                        if (data.length > 0) {
-                            status.innerHTML += '<p><strong>Headers:</strong> ' + JSON.stringify(data[0]) + '</p>';
-                        }
-                    } else {
-                        status.innerHTML += '<p>❌ Pestaña "Platzi - Inteligencia" NO encontrada</p>';
-                    }
+                    status.innerHTML += '<p>✅ Hoja de Google accesible</p>';
+                    const text = await response.text();
+                    status.innerHTML += '<p>📦 Tamaño: ' + text.length + ' caracteres</p>';
+
+                    const rows = text.split('\n');
+                    const headers = rows[0]?.split(',') || [];
+                    status.innerHTML += '<p>📊 Filas: ' + rows.length + '</p>';
+                    status.innerHTML += '<p>🔧 Columnas detectadas: ' + headers.length + '</p>';
+                    status.innerHTML += '<p><strong>Headers:</strong> ' + JSON.stringify(headers) + '</p>';
                 } else {
                     status.innerHTML += '<p>❌ Error al cargar Excel: ' + response.status + '</p>';
                 }
