@@ -145,6 +145,51 @@ body.details-page {
     background: rgba(52, 152, 219, 0.1);
 }
 
+.layout-select-wrapper {
+    position: relative;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0.35rem 1.5rem 0.35rem 0.75rem;
+    display: flex;
+    align-items: center;
+}
+
+.layout-select-wrapper::after {
+    content: '▾';
+    position: absolute;
+    right: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.layout-select {
+    background: transparent;
+    border: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    appearance: none;
+    padding-right: 1.5rem;
+    cursor: pointer;
+}
+
+.layout-select:focus {
+    outline: none;
+    color: var(--accent);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+}
+
 /* ============================================
    Theme Switch
    ============================================ */

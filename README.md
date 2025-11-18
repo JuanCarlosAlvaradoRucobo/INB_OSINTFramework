@@ -6,6 +6,7 @@ Framework interactivo de visualización en **grafos** para explorar herramientas
 
 ### 🎯 Visualización en Grafo
 
+- **Vista OSINT Framework**: árbol jerárquico idéntico al framework oficial, con raíz fija y ramas categorizadas.
 - **Layout Radial**: Categorías en círculo, herramientas organizadas alrededor
 - **Force-Directed Layout**: Simulación física con D3.js
 - **Conexiones Inteligentes**: Herramientas similares conectadas automáticamente
@@ -39,6 +40,14 @@ Framework interactivo de visualización en **grafos** para explorar herramientas
 
 ## 🚀 Instalación y Uso
 
+### Opción 0: Script automático (sin mostrar carpetas personales)
+
+```bash
+python serve.py --port 8080
+```
+
+El script cambia al directorio del proyecto antes de iniciar el servidor HTTP (evitando listar tu carpeta de usuario) y abre automáticamente `http://localhost:8080` en tu navegador. Usa `--no-browser` si no quieres que abra una pestaña.
+
 ### Opción 1: Servidor Node.js (Recomendado)
 
 ```bash
@@ -61,6 +70,8 @@ python -m http.server 8080
 # Python 2
 python -m SimpleHTTPServer 8080
 ```
+
+> 💡 Si este comando solo muestra un listado de carpetas (como `/home/usuario/...`), es porque lo ejecutaste fuera del proyecto. Vuelve a la carpeta `INB_OSINTFramework` **antes** de levantar el servidor o usa `python serve.py` para automatizarlo.
 
 ### Opción 3: VS Code Live Server
 

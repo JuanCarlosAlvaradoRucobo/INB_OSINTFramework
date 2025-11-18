@@ -7,7 +7,7 @@ const DEFAULT_DATASET = window.DEFAULT_DATASET_SOURCE || null;
 
 const state = {
     data: null,
-    layout: 'radial', // 'radial' or 'force'
+    layout: localStorage.getItem('graphLayout') || 'framework',
     theme: localStorage.getItem('theme') || 'light',
     filters: {
         free: true,
@@ -150,6 +150,79 @@ class GraphRenderer {
         this.renderGraph(nodes, links, true);
     }
 
+    renderFramework(data) {
+        this.clear();
+
+        const hierarchyData = this.buildFrameworkHierarchy(data);
+        const root = d3.hierarchy(hierarchyData);
+
+        const horizontalSpace = Math.max(this.width - 240, 360);
+        const verticalSpace = Math.max(this.height - 120, 360);
+        const treeLayout = d3.tree().size([verticalSpace, horizontalSpace]);
+        treeLayout(root);
+
+        const nodes = [];
+        root.each(node => {
+            nodes.push({
+                id: node.data.id,
+                type: node.data.type,
+                label: node.data.label,
+                radius: node.data.type === 'root' ? 20 : node.data.type === 'category' ? 16 : 10,
+                data: node.data.data || null,
+                fx: node.y + 100,
+                fy: node.x + 60
+            });
+        });
+
+        const nodeMap = new Map(nodes.map(node => [node.id, node]));
+        const links = root.links().map(link => ({
+            source: nodeMap.get(link.source.data.id),
+            target: nodeMap.get(link.target.data.id),
+            type: link.target.data.type === 'tool' ? 'category-tool' : 'root-category'
+        }));
+
+        this.renderGraph(nodes, links);
+    }
+
+    buildFrameworkHierarchy(data) {
+        const rootLabel = data.structure?.root || OSINT_STRUCTURE.root;
+        const fallbackCategory = data.structure?.fallback || OSINT_STRUCTURE.fallback;
+        const categories = data.structure?.categories || [];
+
+        const categoryMap = new Map();
+        categories.forEach(category => categoryMap.set(category, []));
+
+        (data.tools || []).forEach(tool => {
+            if (!this.shouldShowTool(tool)) return;
+            const categoryId = tool.osintCategory || tool.category || fallbackCategory;
+            if (!categoryMap.has(categoryId)) {
+                categoryMap.set(categoryId, []);
+            }
+            categoryMap.get(categoryId).push(tool);
+        });
+
+        const children = Array.from(categoryMap.entries())
+            .filter(([, tools]) => tools.length > 0)
+            .map(([category, tools]) => ({
+                id: category,
+                label: category,
+                type: 'category',
+                children: tools.map(tool => ({
+                    id: tool.name,
+                    label: tool.name,
+                    type: 'tool',
+                    data: tool
+                }))
+            }));
+
+        return {
+            id: rootLabel,
+            label: rootLabel,
+            type: 'root',
+            children
+        };
+    }
+
     prepareGraphData(data) {
         const nodes = [];
         const links = [];
@@ -231,7 +304,14 @@ class GraphRenderer {
 
         this.createSimilarityLinks(data.tools, links, nodeIds);
 
-        return { nodes, links, categoryOrder };
+        const nodeMap = new Map(nodes.map(node => [node.id, node]));
+        const resolvedLinks = links.map(link => ({
+            ...link,
+            source: nodeMap.get(link.source) || link.source,
+            target: nodeMap.get(link.target) || link.target
+        }));
+
+        return { nodes, links: resolvedLinks, categoryOrder };
     }
 
     createSimilarityLinks(tools, links, nodeIds) {
@@ -365,11 +445,7 @@ class GraphRenderer {
 
         function dragended(event, d) {
             if (!event.active && state.simulation) state.simulation.alphaTarget(0);
-            // Don't keep node fixed after drag in force mode, only in radial
-            if (state.layout === 'radial') {
-                // Keep fixed
-            } else {
-                // Release in force mode so it settles naturally
+            if (state.layout === 'force') {
                 d.fx = null;
                 d.fy = null;
             }
@@ -555,14 +631,13 @@ function initializeUI() {
         localStorage.setItem('theme', state.theme);
     });
 
-    // Layout toggle
-    const layoutToggle = document.getElementById('layoutToggle');
-    if (layoutToggle) {
-        layoutToggle.addEventListener('click', () => {
-            state.layout = state.layout === 'radial' ? 'force' : 'radial';
-            layoutToggle.textContent = 
-                state.layout === 'radial' ? '🔄 Force Layout' : '🔄 Radial Layout';
-            
+    // Layout selector
+    const layoutSelect = document.getElementById('layoutSelect');
+    if (layoutSelect) {
+        layoutSelect.value = state.layout;
+        layoutSelect.addEventListener('change', (event) => {
+            state.layout = event.target.value;
+            localStorage.setItem('graphLayout', state.layout);
             renderGraph();
         });
     }
@@ -765,10 +840,12 @@ let graph;
 function renderGraph() {
     if (!state.data || !graph) return;
 
-    if (state.layout === 'radial') {
+    if (state.layout === 'force') {
+        graph.renderForce(state.data);
+    } else if (state.layout === 'radial') {
         graph.renderRadial(state.data);
     } else {
-        graph.renderForce(state.data);
+        graph.renderFramework(state.data);
     }
 }
 

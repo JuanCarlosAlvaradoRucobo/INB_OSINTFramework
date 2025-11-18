@@ -16,9 +16,14 @@
         <div class="header-content">
             <h1>🔍 OSINT & Pentesting Tools</h1>
             <div class="header-controls">
-                <button id="layoutToggle" class="btn-layout" title="Cambiar a Force-Directed">
-                    🔄 Force Layout
-                </button>
+                <label class="layout-select-wrapper" title="Cambiar diseño del grafo">
+                    <span class="sr-only">Diseño del grafo</span>
+                    <select id="layoutSelect" class="layout-select">
+                        <option value="framework">🌐 OSINT Framework</option>
+                        <option value="radial">🌀 Radial</option>
+                        <option value="force">⚡ Force</option>
+                    </select>
+                </label>
                 <a href="details.html" class="btn-layout btn-secondary" id="openLibrary" title="Ver fichas detalladas">
                     📚 Biblioteca
                 </a>
