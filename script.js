@@ -4,6 +4,7 @@
 
 // Global State
 const DEFAULT_DATASET = window.DEFAULT_DATASET_SOURCE || null;
+const DEFAULT_DATASET_FALLBACK = DEFAULT_DATASET?.fallback || null;
 
 const state = {
     data: null,
@@ -744,26 +745,7 @@ async function handleFileImport(file) {
 async function handleUrlImport(url) {
     const description = getSourceLabelFromUrl(url);
 
-    return importDataset(async () => {
-        const response = await fetch(url);
-        if (!response.ok) {
-            throw new Error(`No se pudo descargar el archivo (${response.status})`);
-        }
-
-        const contentType = response.headers.get('content-type') || '';
-        const extension = getExtensionFromName(url);
-
-        if (shouldParseAsExcel(extension, contentType)) {
-            const buffer = await response.arrayBuffer();
-            const parser = new ExcelParser(url);
-            return parser.parseFromArrayBuffer(buffer);
-        }
-
-        const text = await response.text();
-        const parser = new CSVParser(url);
-        const rows = parser.parseCSV(text);
-        return parser.processData(rows);
-    }, description);
+    return importDataset(() => fetchDatasetFromUrl(url, description), description);
 }
 
 async function importDataset(loader, description) {
@@ -893,12 +875,36 @@ async function initialize() {
 async function loadDefaultDataset() {
     const sourceLabel = DEFAULT_DATASET?.label || 'la hoja de cálculo compartida';
     const sourceUrl = DEFAULT_DATASET?.url || buildGoogleSheetCsvUrl(DEFAULT_GOOGLE_SHEET.sheetId, DEFAULT_GOOGLE_SHEET.gid);
+    const fallbackLabel = DEFAULT_DATASET_FALLBACK?.label || 'la copia local de respaldo';
+    const fallbackUrl = DEFAULT_DATASET_FALLBACK?.url || null;
 
-    console.log(`📊 Cargando datos desde ${sourceLabel}...`);
+    console.log(`📊 Intentando sincronizar desde ${sourceLabel}...`);
     updateDataSourceStatus(`🔄 Sincronizando con ${sourceLabel}...`);
 
-    const parser = new CSVParser(sourceUrl);
-    const parsedData = await parser.parse();
+    let parsedData = null;
+    let usedFallback = false;
+
+    try {
+        parsedData = await fetchDatasetFromUrl(sourceUrl, sourceLabel);
+    } catch (error) {
+        console.warn('⚠️ No se pudo leer la hoja remota:', error);
+
+        if (!fallbackUrl) {
+            updateDataSourceStatus(`⚠️ ${error.message}`, true);
+            throw error;
+        }
+
+        updateDataSourceStatus(`⚠️ ${error.message}. Cargando ${fallbackLabel}...`, true);
+        try {
+            parsedData = await fetchDatasetFromUrl(fallbackUrl, fallbackLabel);
+            usedFallback = true;
+        } catch (fallbackError) {
+            console.error('❌ También falló el respaldo local:', fallbackError);
+            updateDataSourceStatus(`❌ ${fallbackError.message}`, true);
+            throw fallbackError;
+        }
+    }
+
     const enhanced = applyOsintStructure(parsedData);
 
     if (!enhanced.tools || enhanced.tools.length === 0) {
@@ -906,13 +912,16 @@ async function loadDefaultDataset() {
     }
 
     state.data = enhanced;
-    console.log('✅ Datos cargados:', state.data);
+    console.log(`✅ Datos cargados desde ${usedFallback ? fallbackLabel : sourceLabel}`);
     console.log(`   📁 Categorías originales: ${state.data.categories.length}`);
     console.log(`   🧭 Categorías OSINT en uso: ${state.data.structure.categories.length}`);
     console.log(`   🔧 Herramientas: ${state.data.tools.length}`);
 
     renderGraph();
-    updateDataSourceStatus(`📡 Datos sincronizados desde ${sourceLabel}.`);
+    updateDataSourceStatus(usedFallback
+        ? `♻️ Datos cargados desde ${fallbackLabel}.`
+        : `📡 Datos sincronizados desde ${sourceLabel}.`
+    );
 }
 
 // Handle window resize

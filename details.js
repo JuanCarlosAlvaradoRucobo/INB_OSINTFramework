@@ -1,4 +1,5 @@
 const DEFAULT_LIBRARY_SOURCE = window.DEFAULT_DATASET_SOURCE || null;
+const DEFAULT_LIBRARY_FALLBACK = DEFAULT_LIBRARY_SOURCE?.fallback || null;
 
 const libraryState = {
     tools: [],
@@ -24,30 +25,53 @@ async function initializeLibrary() {
 
     const sourceLabel = DEFAULT_LIBRARY_SOURCE?.label || 'la hoja de cálculo compartida';
     const sourceUrl = DEFAULT_LIBRARY_SOURCE?.url || buildGoogleSheetCsvUrl(DEFAULT_GOOGLE_SHEET.sheetId, DEFAULT_GOOGLE_SHEET.gid);
+    const fallbackLabel = DEFAULT_LIBRARY_FALLBACK?.label || 'la copia local de respaldo';
+    const fallbackUrl = DEFAULT_LIBRARY_FALLBACK?.url || null;
 
     updateLibraryStatus(`Sincronizando con ${sourceLabel}...`);
 
     try {
-        const parser = new CSVParser(sourceUrl);
-        const parsed = await parser.parse();
-        const enriched = applyOsintStructure(parsed);
-
-        libraryState.tools = enriched.tools
-            .map(enhanceToolForLibrary)
-            .sort((a, b) => a.displayName.localeCompare(b.displayName));
-        libraryState.loaded = true;
-
-        renderToolCards();
-        updateLibraryStatus(`📡 Datos sincronizados desde ${sourceLabel}.`);
+        const parsed = await fetchDatasetFromUrl(sourceUrl, sourceLabel);
+        await populateLibrary(parsed, sourceLabel);
     } catch (error) {
-        console.error('❌ Error cargando la biblioteca:', error);
-        updateLibraryStatus(`⚠️ ${error.message}`, true);
+        console.error('❌ Error cargando la biblioteca remota:', error);
+
+        if (!fallbackUrl) {
+            updateLibraryStatus(`⚠️ ${error.message}`, true);
+            return;
+        }
+
+        updateLibraryStatus(`⚠️ ${error.message}. Usando ${fallbackLabel}...`, true);
+
+        try {
+            const parsed = await fetchDatasetFromUrl(fallbackUrl, fallbackLabel);
+            await populateLibrary(parsed, fallbackLabel, true);
+        } catch (fallbackError) {
+            console.error('❌ También falló el respaldo local de la biblioteca:', fallbackError);
+            updateLibraryStatus(`❌ ${fallbackError.message}`, true);
+            return;
+        }
     }
 
     searchInput.addEventListener('input', (event) => {
         libraryState.query = event.target.value.trim().toLowerCase();
         renderToolCards();
     });
+}
+
+async function populateLibrary(parsedDataset, sourceLabel, usedFallback = false) {
+    const enriched = applyOsintStructure(parsedDataset);
+
+    libraryState.tools = enriched.tools
+        .map(enhanceToolForLibrary)
+        .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    libraryState.loaded = true;
+
+    renderToolCards();
+    updateLibraryStatus(usedFallback
+        ? `♻️ Datos cargados desde ${sourceLabel}.`
+        : `📡 Datos sincronizados desde ${sourceLabel}.`
+    );
 }
 
 function enhanceToolForLibrary(tool) {

@@ -84,6 +84,8 @@ python -m SimpleHTTPServer 8080
 ```
 Website/
 │
+├── data/
+│   └── osint-framework-cache.csv   # Respaldo local usado si Google Sheets falla
 ├── index.html          # Página principal con estructura del grafo
 ├── styles.css          # Estilos para visualización de grafos
 ├── script.js           # Lógica + parser Excel + D3.js
@@ -100,6 +102,12 @@ El grafo y la biblioteca consumen directamente la hoja pública de Google Sheets
 👉 https://docs.google.com/spreadsheets/d/1IFVGLdLey2lzLoaUOOkxnx1lAfdVtJGn1lpjkzgpL-Y/edit?gid=136194715
 
 Solo se leen los datos de la pestaña indicada (gid `136194715`) mediante la exportación en CSV, por lo que no se necesita descargar archivos locales ni exponer tu carpeta de documentos.
+
+### 🔒 ¿Y si Google Sheets no responde?
+
+- **Sin bloqueos:** si la exportación CSV devuelve `403`/`404` o requiere iniciar sesión, la app carga automáticamente `data/osint-framework-cache.csv`, una copia sincronizada del dataset para que el grafo nunca se quede vacío.
+- **Estado visible:** tanto la vista del grafo como la biblioteca muestran mensajes indicando si los datos provienen de la hoja remota o del respaldo local.
+- **Cómo evitar el fallback:** abre la hoja en Google Sheets → `Archivo` → `Compartir` → `Publicar en la web` (o habilita "Cualquier persona con el enlace") y conserva el `gid` `136194715`. También puedes actualizar `DEFAULT_GOOGLE_SHEET` en `data-utils.js` con tu propio ID y `gid`.
 
 ## 📊 Formato esperado de la hoja / CSV
 

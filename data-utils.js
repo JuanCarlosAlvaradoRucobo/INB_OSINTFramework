@@ -22,7 +22,11 @@
 
     const DEFAULT_DATASET_SOURCE = Object.freeze({
         ...DEFAULT_GOOGLE_SHEET,
-        url: buildGoogleSheetCsvUrl(DEFAULT_GOOGLE_SHEET.sheetId, DEFAULT_GOOGLE_SHEET.gid)
+        url: buildGoogleSheetCsvUrl(DEFAULT_GOOGLE_SHEET.sheetId, DEFAULT_GOOGLE_SHEET.gid),
+        fallback: Object.freeze({
+            label: 'Copia local segura (sin conexión)',
+            url: 'data/osint-framework-cache.csv'
+        })
     });
 
     const OSINT_STRUCTURE = {
@@ -533,6 +537,31 @@
         }
     }
 
+    async function fetchDatasetFromUrl(url, description = 'la fuente remota') {
+        if (!url) {
+            throw new Error('La URL del dataset no está configurada.');
+        }
+
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`No se pudo descargar datos desde ${description} (${response.status})`);
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        const extension = getExtensionFromName(url);
+
+        if (shouldParseAsExcel(extension, contentType)) {
+            const buffer = await response.arrayBuffer();
+            const parser = new ExcelParser(description);
+            return parser.parseFromArrayBuffer(buffer);
+        }
+
+        const text = await response.text();
+        const parser = new CSVParser(description);
+        const rows = parser.parseCSV(text);
+        return parser.processData(rows);
+    }
+
     global.EXCEL_EXTENSIONS = EXCEL_EXTENSIONS;
     global.CSV_EXTENSIONS = CSV_EXTENSIONS;
     global.DEFAULT_GOOGLE_SHEET = DEFAULT_GOOGLE_SHEET;
@@ -551,5 +580,6 @@
     global.isCsvExtension = isCsvExtension;
     global.shouldParseAsExcel = shouldParseAsExcel;
     global.getSourceLabelFromUrl = getSourceLabelFromUrl;
+    global.fetchDatasetFromUrl = fetchDatasetFromUrl;
     global.buildGoogleSheetCsvUrl = buildGoogleSheetCsvUrl;
 })(window);
